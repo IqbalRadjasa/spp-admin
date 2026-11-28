@@ -92,23 +92,40 @@
                         </div>
 
                         {{-- Amount Input --}}
-                        <div class="input-group">
+                        <div class="input-group" x-data="{
+                            raw: '{{ old('amount', '') }}',
+                            formatted: '',
+                            init() {
+                                this.formatted = this.formatRupiah(this.raw);
+                            },
+                            formatRupiah(val) {
+                                const digits = String(val ?? '').replace(/\D+/g, '');
+                                if (!digits) return '';
+                                return Number(digits).toLocaleString('id-ID');
+                            },
+                            onInput(e) {
+                                const digits = e.target.value.replace(/\D+/g, '');
+                                this.raw = digits;
+                                this.formatted = this.formatRupiah(digits);
+                            }
+                        }">
                             <div class="flex items-center justify-between">
-                                <x-form.input-label for="amount" :value="__('Nominal SPP (Rp)')" />
-                                <span class="text-xs text-stone-400">Contoh: 1500000</span>
+                                <x-form.input-label for="amount_display" :value="__('Nominal SPP (Rp)')" />
+                                <span class="text-xs text-stone-400">Contoh: 1.500.000</span>
                             </div>
 
                             <div class="relative mt-1">
                                 <span
-                                    class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-stone-400 font-semibold text-sm">Rp</span>
-                                <x-form.text-input id="amount"
-                                    class="block w-full pl-10 pr-4 text-stone-800 font-medium" type="number"
-                                    name="amount" :value="old('amount')" placeholder="1500000" required
-                                    autocomplete="amount" />
+                                    class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-stone-400 font-semibold text-sm pointer-events-none">Rp</span>
+
+                                <x-form.text-input id="amount_display" type="text" inputmode="numeric" autocomplete="off"
+                                    placeholder="1.500.000" x-model="formatted" @input="onInput($event)" class="pl-9" required />
+
+                                <input type="hidden" name="amount" :value="raw" />
                             </div>
 
-                            <p class="mt-2 text-xs text-stone-500">Nominal ini akan digenerate serentak ke semua
-                                akun siswa aktif.</p>
+                            <p class="mt-2 text-xs text-stone-500">Nominal ini akan digenerate serentak ke semua akun
+                                siswa aktif.</p>
                             <x-form.input-error :messages="$errors->get('amount')" class="mt-1" />
                         </div>
 

@@ -94,4 +94,13 @@ class User extends Authenticatable
             ->take(2)
             ->join('');
     }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match (strtolower($this->status)) {
+            'active' => 'Aktif',
+            'suspended' => 'Suspend',
+            default => ucfirst($this->status),
+        };
+    }
 }

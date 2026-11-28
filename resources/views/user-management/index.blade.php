@@ -22,26 +22,48 @@
 
         <div class="bg-white shadow-sm rounded-xl">
             <div class="p-6">
-                {{-- <form class="flex flex-col md:flex-row md:flex-wrap gap-3 mb-6">
-                    <x-form.text-input type="text" name="search" :value="request('search')" placeholder="Find a student..."
+                <form method="GET" action="{{ url()->current() }}"
+                    class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+                    <x-form.text-input type="text" name="search" :value="request('search')" placeholder="Cari nama atau email pengguna..."
                         class="w-full md:w-80" />
 
-                    <x-form.select-input name="major" id="major-filter">
-                        <option value="">All</option>
-
-                        @foreach ($majors as $major)
-                            <option value="{{ $major->id }}" @selected(request('major') == $major->id)>
-                                {{ $major->name }}
-                            </option>
-                        @endforeach
+                    <x-form.select-input name="role" class="md:w-auto">
+                        <option value="">Semua Peran</option>
+                        <option value="admin" @selected(request('status') == 'admin')>
+                            Admin
+                        </option>
+                        <option value="tu_staff" @selected(request('status') == 'tu_staff')>
+                            TU Staff
+                        </option>
+                        <option value="parent" @selected(request('status') == 'parent')>
+                            Parent
+                        </option>
                     </x-form.select-input>
 
-                    <x-button.primary-button class="w-full md:w-auto">
-                        Filter
-                    </x-button.primary-button>
-                </form> --}}
+                    <x-form.select-input name="status" class="md:w-auto">
+                        <option value="">Semua Status</option>
+                        <option value="active" @selected(request('status') == 'active')>
+                            Aktif
+                        </option>
+                        <option value="suspended" @selected(request('status') == 'suspended')>
+                            Suspend
+                        </option>
+                    </x-form.select-input>
 
-                <x-table :headers="['Nama', 'Email', 'Role', 'Status', 'Action']" :empty="$users->isEmpty()">
+                    <div class="flex items-center gap-2">
+                        <x-button.primary-button type="submit" class="w-full sm:w-auto justify-center">
+                            <i class="ri-filter-3-line mr-1"></i> Filter
+                        </x-button.primary-button>
+
+                        @if (request()->hasAny(['search', 'role', 'status']))
+                            <x-link-button.secondary-link :href="url()->current()">
+                                <i class="ri-refresh-line"></i> Reset
+                            </x-link-button.secondary-link>
+                        @endif
+                    </div>
+                </form>
+
+                <x-table :headers="['Nama', 'Email', 'Peran', 'Status', 'Aksi']" :empty="$users->isEmpty()">
                     @foreach ($users as $user)
                         <x-table.tr>
                             <x-table.td>
@@ -62,19 +84,19 @@
                                 @switch($user->status)
                                     @case('pending')
                                         <x-table.badge variant="gray" class="capitalize">
-                                            {{ $user->status }}
+                                            {{ $user->status_label }}
                                         </x-table.badge>
                                     @break
 
                                     @case('suspended')
                                         <x-table.badge variant="danger" class="capitalize">
-                                            {{ $user->status . ' / Ditangguhkan' }}
+                                            {{ $user->status_label . ' / Ditangguhkan' }}
                                         </x-table.badge>
                                     @break
 
                                     @default
                                         <x-table.badge variant="olive" class="capitalize">
-                                            {{ $user->status }}
+                                            {{ $user->status_label }}
                                         </x-table.badge>
                                 @endswitch
                             </x-table.td>

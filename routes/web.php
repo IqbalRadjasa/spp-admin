@@ -135,8 +135,8 @@ Route::middleware([
         ->name('reports.payments.export');
 
     //Receipt's Routes
-    // Route::get('/payments/{payment}/download-receipt', [PaymentController::class, 'downloadReceipt'])
-    //     ->name('payments.download-receipt');
+    Route::get('/payments/{payment}/download-receipt/staff', [PaymentController::class, 'downloadReceipt'])
+        ->name('payments.download-receipt.staff');
 
     // Filter Routes
     Route::get('/classrooms/getAll', [ClassroomController::class, 'getAllClassrooms']);

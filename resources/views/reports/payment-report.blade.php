@@ -76,9 +76,13 @@
                     </x-link-button.primary-link>
                 </div>
 
-                <x-table :headers="['Nama Siswa', 'Tanggal', 'Metode', 'Nominal', 'Aksi']" :empty="$payments->isEmpty()">
+                <x-table :headers="['Kode Transaksi', 'Nama Siswa', 'Tanggal', 'Metode', 'Nominal', 'Aksi']" :empty="$payments->isEmpty()">
                     @foreach ($payments as $payment)
                         <x-table.tr>
+                            <x-table.td class="text-[#597928] font-bold">
+                                {{ $payment->payment_code }}
+                            </x-table.td>
+                            
                             <x-table.td>
                                 <x-table.avatar-cell :avatar="$payment->bill->student->avatar" :initials="$payment->bill->student->initials" :name="$payment->bill->student->fullname"
                                     :subtitle="$payment->bill->student->nis" />
@@ -97,7 +101,7 @@
                             </x-table.td>
 
                             <x-table.td>
-                                <x-link-button.primary-link :href="route('payments.download-receipt', $payment)" icon="ri-printer-line">
+                                <x-link-button.primary-link :href="route('payments.download-receipt.staff', $payment)" icon="ri-printer-line">
                                     {{ __('Download PDF Kuitansi') }}
                                 </x-link-button.primary-link>
                             </x-table.td>

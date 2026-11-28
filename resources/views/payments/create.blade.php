@@ -88,9 +88,11 @@
                             <x-form.input-label for="amount_paid" :value="__('Jumlah Dibayar (Rp)')" />
                             <x-form.text-input id="amount_paid"
                                 class="block mt-2 w-full bg-stone-100/70 cursor-not-allowed font-semibold text-stone-700"
-                                type="number" name="amount_paid" :value="$bill->amount" required readonly />
+                                type="text" :value="rupiah($bill->amount)" required readonly />
                             <p class="text-[11px] text-stone-500 mt-1">Nominal disesuaikan otomatis dengan tagihan.</p>
                             <x-form.input-error :messages="$errors->get('amount_paid')" class="mt-1" />
+                            
+                            <input type="number" name="amount_paid" value="{{$bill->amount}}" hidden>
                         </div>
 
                         {{-- Notes --}}

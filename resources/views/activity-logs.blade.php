@@ -18,7 +18,7 @@
 
         <div class="bg-white shadow-sm rounded-xl">
             <div class="p-6">
-                <x-table :headers="['Pengguna', 'Aksi', 'Entitas', 'Deksripsi', 'Dibuat pada']" :empty="$activityLogs->isEmpty()">
+                <x-table :headers="['Pengguna', 'Aksi', 'Dibuat pada']" :empty="$activityLogs->isEmpty()">
                     @foreach ($activityLogs as $activityLog)
                         <x-table.tr>
                             <x-table.td>
@@ -27,16 +27,6 @@
 
                             <x-table.td>
                                 {{ $activityLog->action }}
-                            </x-table.td>
-
-                            <x-table.td>
-                                <x-table.code-pill>
-                                    {{ $activityLog->entity_type }}
-                                </x-table.code-pill>
-                            </x-table.td>
-
-                            <x-table.td>
-                                {{ $activityLog->description }}
                             </x-table.td>
 
                             <x-table.td>

@@ -63,7 +63,7 @@
              Tahun Akademik
          </x-sidebar.sidebar-dropdown-link>
 
-         @if (schoolProfile()->educational_level === 'SD' || schoolProfile()->educational_level === 'SMP')
+         @if (SchoolProfile()->education_level === 'SMA' || SchoolProfile()->education_level === 'SMK')
              <x-sidebar.sidebar-dropdown-link :href="route('settings.majors.index')" :active="request()->routeIs('settings.majors.index')">
                  Jurusan
              </x-sidebar.sidebar-dropdown-link>

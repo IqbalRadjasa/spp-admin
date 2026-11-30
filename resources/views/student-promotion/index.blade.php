@@ -16,12 +16,11 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4">
-            <x-widget-summary title="Total Siswa Aktif" value="{{ $summary['total_students'] }}" icon="ri-group-fill" />
+            <x-widget-summary title="Total Siswa Aktif" value="{{ $summary['total'] }}" icon="ri-group-fill" />
 
-            <x-widget-summary title="Siswa Naik Kelas" value="{{ $summary['promote_count'] }}" icon="ri-award-fill" />
+            <x-widget-summary title="Siswa Naik Kelas" value="{{ $summary['to_promote'] }}" icon="ri-award-fill" />
 
-            <x-widget-summary title="Siswa Lulus" value="{{ $summary['graduate_count'] }}"
-                icon="ri-graduation-cap-line" />
+            <x-widget-summary title="Siswa Lulus" value="{{ $summary['to_graduate'] }}" icon="ri-graduation-cap-line" />
         </div>
 
         <div class="bg-white shadow-sm rounded-xl">
@@ -65,30 +64,36 @@
                         @endif
                     </div>
                 </form>
-
+                
                 <x-table :headers="['Nama', 'NIS', 'Kelas Saat Ini', 'Kelas Selanjutnya']" :empty="$promotions->isEmpty()">
                     @foreach ($promotions as $promotion)
+                        @php
+                            $student = $promotion->student ?? $promotion;
+                            $currentClassName = data_get($promotion, 'classroom.display_name') ?? '-';
+                            $nextClassName = data_get($promotion, 'next_classroom.display_name') ?? 'N/A';
+                        @endphp
+
                         <x-table.tr>
                             <x-table.td>
-                                {{ $promotion->fullname }}
+                                {{ $student->fullname }}
                             </x-table.td>
 
                             <x-table.td>
-                                {{ $promotion->nis }}
+                                {{ $promotion->nis ?? $student->nis }}
                             </x-table.td>
 
                             <x-table.td>
-                                <x-table.code-pill>{{ $promotion->classroom->display_name }}</x-table.code-pill>
+                                <x-table.code-pill>{{ $currentClassName }}</x-table.code-pill>
                             </x-table.td>
 
                             <x-table.td>
-                                @if ($promotion->is_graduating)
+                                @if (!empty($promotion->is_graduating))
                                     <x-table.badge variant="cream">
                                         Lulus
                                     </x-table.badge>
                                 @else
                                     <x-table.badge variant="olive">
-                                        {{ $promotion->next_classroom->display_name ?? 'N/A' }}
+                                        {{ $nextClassName }}
                                     </x-table.badge>
                                 @endif
                             </x-table.td>

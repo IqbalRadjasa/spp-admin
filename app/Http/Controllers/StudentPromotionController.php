@@ -19,8 +19,6 @@ class StudentPromotionController extends Controller
         $data  = $service->getPromotionPreview($request?->search, $request?->major, $request?->level);
         $majors = Major::all();
 
-        // dd($data);
-
         return view(
             'student-promotion.index',
             [

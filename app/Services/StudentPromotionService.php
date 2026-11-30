@@ -2,119 +2,180 @@
 
 namespace App\Services;
 
-use App\Models\Student;
 use App\Models\Classroom;
-use App\Enums\StudentStatus;
+use App\Models\SchoolProfile;
+use App\Models\Student;
+use Illuminate\Support\Facades\DB;
 
 class StudentPromotionService
 {
-    /**
-     * Define the highest level in your school (e.g., 12 for SMA/SMK or 3 for 10-12 systems)
-     */
-    protected const MAX_LEVEL = 12;
-
-    public function getPromotionPreview($search = null, $major = null, $level = null)
+    public function getPromotionPreview(?string $search = null, $majorId = null, $level = null): array
     {
-        // 1. Base student query
-        $query = Student::select('id', 'fullname', 'nis', 'classroom_id', 'status')
-            ->with([
-                'classroom' => function ($q) {
-                    $q->select(['id', 'class_number', 'level', 'major_id']);
-                },
-                'classroom.major' => function ($q) {
-                    $q->select(['id', 'name', 'code']);
-                }
-            ])
-            ->where('status', StudentStatus::ACTIVE->value ?? 'active')
-            ->when(filled($search), function ($q) use ($search) {
-                $q->where('fullname', 'like', '%' . $search . '%')
-                    ->orWhere('nis', 'like', '%' . $search . '%');
-            })
-            ->when(filled($major), function ($q) use ($major) {
-                $q->whereHas('classroom.major', function ($sub) use ($major) {
-                    $sub->where('id', $major);
-                });
-            })
-            ->when(filled($level), function ($q) use ($level) {
-                $q->whereHas('classroom', function ($sub) use ($level) {
-                    $sub->where('level', $level);
-                });
-            });
+        $schoolProfile = SchoolProfile::first();
+        $educationLevel = strtoupper((string) ($schoolProfile?->education_level ?? ''));
+        $isSeniorHigh = in_array($educationLevel, ['SMA', 'SMK'], true);
 
-        // 2. Retrieve all matching active students for calculating summary metrics
-        $summaryStudents = (clone $query)->get();
-
-        // 3. OPTIMIZATION: Pre-fetch next classrooms in 1 query and key them by "NEXT_LEVEL_MAJOR_NUMBER"
-        // e.g., Key = "11_RPL_1"
-        $targetLevels = $summaryStudents->pluck('classroom.level')->filter()->map(fn($l) => $l + 1)->unique();
-
-        $nextClassroomsMap = Classroom::with('major:id,code')
-            ->whereIn('level', $targetLevels)
+        $classrooms = Classroom::with('major')
+            ->where('is_active', true)
+            ->orderBy('level')
+            ->orderBy('class_number')
             ->get()
-            ->keyBy(function ($room) {
-                // Creates key format matching your naming convention: "11_RPL_1"
-                $majorCode = $room->major->code ?? '';
-                return "{$room->level}_{$majorCode}_{$room->class_number}";
+            ->keyBy('id');
+
+        $query = Student::query()
+            ->with(['classroom.major'])
+            ->where('status', 'active')
+            ->when($search, function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('fullname', 'like', "%{$search}%")
+                        ->orWhere('nis', 'like', "%{$search}%")
+                        ->orWhere('nisn', 'like', "%{$search}%");
+                });
+            })
+            ->when($majorId, function ($q) use ($majorId) {
+                $q->whereHas('classroom', fn($c) => $c->where('major_id', $majorId));
+            })
+            ->when($level, function ($q) use ($level) {
+                $q->whereHas('classroom', fn($c) => $c->where('level', (int) $level));
             });
 
-        // 4. Calculate promotion vs graduation counts in-memory
-        $promoteCount = 0;
-        $graduateCount = 0;
+        $paginated = (clone $query)
+            ->orderBy('fullname')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function (Student $student) use ($classrooms, $isSeniorHigh) {
+                $currentClassroom = $student->classroom ? clone $student->classroom : null;
+                $rawTarget = $student->classroom
+                    ? $this->findTargetClassroom($student->classroom, $classrooms, $isSeniorHigh)
+                    : null;
+                $targetClassroom = $rawTarget ? clone $rawTarget : null;
 
-        foreach ($summaryStudents as $student) {
-            $classroom = $student->classroom;
+                if ($currentClassroom) {
+                    $currentClassroom->setAttribute(
+                        'display_name',
+                        $this->formatClassroomLabel($currentClassroom, $isSeniorHigh)
+                    );
+                }
 
-            if (!$classroom) {
-                continue;
-            }
+                if ($targetClassroom) {
+                    $targetClassroom->setAttribute(
+                        'display_name',
+                        $this->formatClassroomLabel($targetClassroom, $isSeniorHigh)
+                    );
+                }
 
-            $nextLevel = $classroom->level + 1;
-            $majorCode = $classroom->major->code ?? '';
-            $lookupKey = "{$nextLevel}_{$majorCode}_{$classroom->class_number}";
+                return (object) [
+                    'student' => $student,
+                    'nis' => $student->nis,
+                    'classroom' => $currentClassroom,
+                    'next_classroom' => $targetClassroom,
+                    'is_graduating' => $student->classroom !== null && $rawTarget === null,
+                ];
+            });
 
-            $hasNextRoom = $nextClassroomsMap->has($lookupKey);
+        $filteredStudents = (clone $query)->get();
+        $graduatingCount = 0;
+        $promotableCount = 0;
 
-            if ($classroom->level >= self::MAX_LEVEL || !$hasNextRoom) {
-                $graduateCount++;
-            } else {
-                $promoteCount++;
+        foreach ($filteredStudents as $student) {
+            $target = $student->classroom
+                ? $this->findTargetClassroom($student->classroom, $classrooms, $isSeniorHigh)
+                : null;
+
+            if ($student->classroom !== null && $target === null) {
+                $graduatingCount++;
+            } elseif ($target !== null) {
+                $promotableCount++;
             }
         }
 
-        // 5. Paginate current view dataset
-        $students = $query->latest()
-            ->paginate(5)
-            ->withQueryString();
+        return [
+            'students' => $paginated,
+            'summary' => [
+                'total' => $filteredStudents->count(),
+                'to_promote' => $promotableCount,
+                'to_graduate' => $graduatingCount,
+            ],
+        ];
+    }
 
-        // 6. Attach target classroom & graduation flags to paginated records
-        $students->getCollection()->transform(function ($student) use ($nextClassroomsMap) {
-            $classroom = $student->classroom;
+    public function formatClassroomLabel(Classroom $classroom, bool $isSeniorHigh): string
+    {
+        $level = (int) $classroom->level;
+        $number = (int) $classroom->class_number;
 
-            if ($classroom) {
-                $nextLevel = $classroom->level + 1;
-                $majorCode = $classroom->major->code ?? '';
-                $lookupKey = "{$nextLevel}_{$majorCode}_{$classroom->class_number}";
+        if ($isSeniorHigh) {
+            $majorCode = strtoupper((string) ($classroom->major?->code ?? $classroom->major?->name ?? 'GEN'));
+            return "{$level}-{$majorCode}-{$number}";
+        }
 
-                $nextRoom = $nextClassroomsMap->get($lookupKey);
-                // dd($nextRoom);
+        // SD / SMP: 1 -> A, 2 -> B, 3 -> C...
+        $sectionLetter = $this->numberToLetter($number);
+        return "{$level}{$sectionLetter}";
+    }
 
-                $student->next_classroom = $nextRoom;
-                $student->is_graduating = $classroom->level >= self::MAX_LEVEL || !$nextRoom;
-            } else {
-                $student->next_classroom = null;
-                $student->is_graduating = false;
+    protected function findTargetClassroom(?Classroom $current, $classrooms, bool $isSeniorHigh): ?Classroom
+    {
+        if (! $current) {
+            return null;
+        }
+
+        $nextLevel = (int) $current->level + 1;
+
+        return $classrooms->first(function (Classroom $candidate) use ($current, $nextLevel, $isSeniorHigh) {
+            if ((int) $candidate->level !== $nextLevel) {
+                return false;
             }
 
-            return $student;
+            if ($isSeniorHigh) {
+                return (int) $candidate->major_id === (int) $current->major_id
+                    && (int) $candidate->class_number === (int) $current->class_number;
+            }
+
+            return (int) $candidate->class_number === (int) $current->class_number;
+        });
+    }
+
+    protected function numberToLetter(int $number): string
+    {
+        if ($number < 1) {
+            return 'A';
+        }
+
+        // 1 -> A (ASCII 65)
+        return chr(64 + min($number, 26));
+    }
+
+    public function promoteStudents(array $studentIds): int
+    {
+        $preview = $this->getPromotionPreview()['students']->keyBy(fn($row) => $row['student']->id);
+        $updatedCount = 0;
+
+        DB::transaction(function () use ($studentIds, $preview, &$updatedCount) {
+            foreach ($studentIds as $id) {
+                $row = $preview->get((int) $id);
+                if (! $row) {
+                    continue;
+                }
+
+                /** @var Student $student */
+                $student = $row['student'];
+
+                if ($row['target_classroom']) {
+                    $student->update([
+                        'classroom_id' => $row['target_classroom']->id,
+                    ]);
+                    $updatedCount++;
+                } elseif ($row['will_graduate']) {
+                    $student->update([
+                        'status' => 'graduated',
+                        'classroom_id' => null,
+                    ]);
+                    $updatedCount++;
+                }
+            }
         });
 
-        return [
-            'students' => $students,
-            'summary' => [
-                'total_students' => $summaryStudents->count(),
-                'promote_count' => $promoteCount,
-                'graduate_count' => $graduateCount,
-            ]
-        ];
+        return $updatedCount;
     }
 }

@@ -137,7 +137,7 @@ class BillController extends Controller
             return redirect()
                 ->back()
                 ->withInput()
-                ->with('warning', 'Tidak ada siswa aktif yang memenuhi syarat untuk dibuatkan tagihan.');
+                ->with('error', 'Tidak ada siswa aktif yang memenuhi syarat untuk dibuatkan tagihan.');
         }
 
         try {

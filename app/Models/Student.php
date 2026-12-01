@@ -63,4 +63,21 @@ class Student extends Model
             ->take(2)
             ->join('');
     }
+
+    public function getStatusLabelAttribute(): string
+    {
+        $status = $this->status;
+
+        if ($status instanceof StudentStatus) {
+            return $status->label();
+        }
+
+        if (is_string($status) && $status !== '') {
+            $enum = StudentStatus::tryFrom(strtolower($status));
+
+            return $enum?->label() ?? ucfirst($status);
+        }
+
+        return '-';
+    }
 }

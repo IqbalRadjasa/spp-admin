@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StudentStatus;
 use App\Jobs\SendUpdateBillNotificationJob;
 use App\Models\AcademicYear;
 use App\Models\Student;
@@ -126,7 +127,18 @@ class BillController extends Controller
                 ->with('error', 'Periode tagihan telah terdaftar');
         }
 
-        $students = Student::all();
+        $students = Student::query()
+            ->where('status', StudentStatus::ACTIVE)
+            ->whereNotNull('classroom_id')
+            ->whereHas('classroom', fn($query) => $query->where('is_active', true))
+            ->get();
+
+        if ($students->isEmpty()) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('warning', 'Tidak ada siswa aktif yang memenuhi syarat untuk dibuatkan tagihan.');
+        }
 
         try {
             DB::transaction(

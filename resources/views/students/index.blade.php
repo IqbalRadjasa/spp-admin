@@ -142,11 +142,23 @@
                             </x-table.td>
 
                             <x-table.td>
-                                <x-table.badge
-                                    variant="{{ optional($student->status)->value === 'active' ? 'olive' : 'danger' }}"
-                                    class="capitalize">
-                                    {{ $student->status->value ?? $student->status }}
-                                </x-table.badge>
+                                @if (optional($student->status)->value === 'active')
+                                    <x-table.badge variant="olive" class="capitalize">
+                                        {{ $student->status->value ?? $student->status }}
+                                    </x-table.badge>
+                                @elseif (optional($student->status)->value === 'inactive')
+                                    <x-table.badge variant="danger" class="capitalize">
+                                        {{ $student->status->value ?? $student->status }}
+                                    </x-table.badge>
+                                @elseif (optional($student->status)->value === 'graduated')
+                                    <x-table.badge variant="cream" class="capitalize">
+                                        {{ $student->status->value ?? $student->status }}
+                                    </x-table.badge>
+                                @else
+                                    <x-table.badge variant="gray" class="capitalize">
+                                        {{ $student->status->value ?? $student->status }}
+                                    </x-table.badge>
+                                @endif
                             </x-table.td>
 
                             <x-table.td>

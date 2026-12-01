@@ -64,42 +64,69 @@
                         @endif
                     </div>
                 </form>
-                
-                <x-table :headers="['Nama', 'NIS', 'Kelas Saat Ini', 'Kelas Selanjutnya']" :empty="$promotions->isEmpty()">
-                    @foreach ($promotions as $promotion)
-                        @php
-                            $student = $promotion->student ?? $promotion;
-                            $currentClassName = data_get($promotion, 'classroom.display_name') ?? '-';
-                            $nextClassName = data_get($promotion, 'next_classroom.display_name') ?? 'N/A';
-                        @endphp
 
-                        <x-table.tr>
-                            <x-table.td>
-                                {{ $student->fullname }}
-                            </x-table.td>
+                <form method="POST" action="{{ route('student-promotion.promote') }}">
+                    @csrf
 
-                            <x-table.td>
-                                {{ $promotion->nis ?? $student->nis }}
-                            </x-table.td>
+                    <div class="mb-4 flex items-center justify-between">
+                        <span class="text-sm text-stone-600">
+                            Pilih siswa yang akan dinaikkan kelas atau diluluskan.
+                        </span>
 
-                            <x-table.td>
-                                <x-table.code-pill>{{ $currentClassName }}</x-table.code-pill>
-                            </x-table.td>
+                        <x-button.primary-button>
+                            Proses Kenaikan / Kelulusan
+                        </x-button.primary-butto>
+                    </div>
 
-                            <x-table.td>
-                                @if (!empty($promotion->is_graduating))
-                                    <x-table.badge variant="cream">
-                                        Lulus
-                                    </x-table.badge>
-                                @else
-                                    <x-table.badge variant="olive">
-                                        {{ $nextClassName }}
-                                    </x-table.badge>
-                                @endif
-                            </x-table.td>
-                        </x-table.tr>
-                    @endforeach
-                </x-table>
+                    <x-table :headers="['Pilih', 'Nama', 'NIS', 'Kelas Saat Ini', 'Kelas Selanjutnya']" :empty="$promotions->isEmpty()">
+                        @foreach ($promotions as $promotion)
+                            @php
+                                $student = $promotion->student ?? $promotion;
+                                $currentClassName = data_get($promotion, 'classroom.display_name') ?? '-';
+                                $nextClassName = data_get($promotion, 'next_classroom.display_name') ?? 'N/A';
+                                $isDisabled = !empty($promotion->missing_target_classroom);
+                            @endphp
+
+                            <x-table.tr>
+                                <x-table.td>
+                                    <input type="checkbox" name="student_ids[]" value="{{ $student->id }}"
+                                        @disabled($isDisabled)
+                                        class="w-4 h-4 rounded border-gray-300 text-[#597928] shadow-sm focus:ring-[#597928] transition duration-150 disabled:opacity-40" />
+                                </x-table.td>
+
+                                <x-table.td>
+                                    {{ $student->fullname }}
+                                </x-table.td>
+
+                                <x-table.td>
+                                    {{ $promotion->nis ?? $student->nis }}
+                                </x-table.td>
+
+                                <x-table.td>
+                                    <x-table.code-pill>{{ $currentClassName }}</x-table.code-pill>
+                                </x-table.td>
+
+                                <x-table.td>
+                                    @if (!empty($promotion->is_graduating))
+                                        <x-table.badge variant="cream">
+                                            Lulus
+                                        </x-table.badge>
+                                    @elseif (!empty($promotion->missing_target_classroom))
+                                        <x-table.badge variant="cream">
+                                            Kelas Tujuan Belum Ada
+                                        </x-table.badge>
+                                    @else
+                                        <x-table.badge variant="olive">
+                                            {{ $nextClassName }}
+                                        </x-table.badge>
+                                    @endif
+                                </x-table.td>
+                            </x-table.tr>
+                        @endforeach
+                    </x-table>
+                </form>
+
+                {{ $promotions->links() }}
 
                 {{ $promotions->links() }}
             </div>

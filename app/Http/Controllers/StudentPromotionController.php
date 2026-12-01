@@ -7,6 +7,7 @@ use App\Models\SchoolProfile;
 use App\Services\StudentPromotionService;
 
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 
 class StudentPromotionController extends Controller
 {
@@ -18,7 +19,7 @@ class StudentPromotionController extends Controller
         $schoolProfile = SchoolProfile::first();
         $data  = $service->getPromotionPreview($request?->search, $request?->major, $request?->level);
         $majors = Major::all();
-
+        // dd($data['students']);
         return view(
             'student-promotion.index',
             [
@@ -28,6 +29,26 @@ class StudentPromotionController extends Controller
                 'schoolProfile' => $schoolProfile
             ]
         );
+    }
+
+    public function promote(Request $request, StudentPromotionService $service): RedirectResponse
+    {
+        $validated = $request->validate([
+            'student_ids' => ['required', 'array', 'min:1'],
+            'student_ids.*' => ['integer', 'distinct', 'exists:students,id'],
+        ]);
+
+        $updatedCount = $service->promoteStudents($validated['student_ids']);
+
+        if ($updatedCount === 0) {
+            return redirect()
+                ->route('students-promotion.index')
+                ->with('warning', 'Tidak ada data siswa yang diproses (pastikan kelas tujuan sudah tersedia).');
+        }
+
+        return redirect()
+            ->route('students-promotion.index')
+            ->with('success', "{$updatedCount} data siswa berhasil diproses.");
     }
 
     /**

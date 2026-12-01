@@ -67,6 +67,8 @@ Route::middleware([
 
     // Student Promotion's Routes
     Route::resource('students-promotion', StudentPromotionController::class);
+    Route::post('/student-promotion/promote', [StudentPromotionController::class, 'promote'])
+    ->name('student-promotion.promote');
 
     // User Management's Routes
     Route::post('users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');

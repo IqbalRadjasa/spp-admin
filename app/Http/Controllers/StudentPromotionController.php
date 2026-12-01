@@ -34,20 +34,40 @@ class StudentPromotionController extends Controller
     public function promote(Request $request, StudentPromotionService $service): RedirectResponse
     {
         $validated = $request->validate([
-            'student_ids' => ['required', 'array', 'min:1'],
+            'select_all_filtered' => ['nullable', 'boolean'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'major' => ['nullable'],
+            'level' => ['nullable'],
+            'student_ids' => ['nullable', 'array'],
             'student_ids.*' => ['integer', 'distinct', 'exists:students,id'],
         ]);
 
-        $updatedCount = $service->promoteStudents($validated['student_ids']);
+        $selectAllFiltered = $request->boolean('select_all_filtered');
+
+        $studentIds = $selectAllFiltered
+            ? $service->getEligibleStudentIds(
+                $validated['search'] ?? null,
+                $validated['major'] ?? null,
+                $validated['level'] ?? null
+            )
+            : ($validated['student_ids'] ?? []);
+
+        if (empty($studentIds)) {
+            return redirect()
+                ->route('students-promotion.index', $request->only(['search', 'major', 'level']))
+                ->with('warning', 'Pilih minimal satu siswa yang siap diproses.');
+        }
+
+        $updatedCount = $service->promoteStudents($studentIds);
 
         if ($updatedCount === 0) {
             return redirect()
-                ->route('students-promotion.index')
+                ->route('students-promotion.index', $request->only(['search', 'major', 'level']))
                 ->with('warning', 'Tidak ada data siswa yang diproses (pastikan kelas tujuan sudah tersedia).');
         }
 
         return redirect()
-            ->route('students-promotion.index')
+            ->route('students-promotion.index', $request->only(['search', 'major', 'level']))
             ->with('success', "{$updatedCount} data siswa berhasil diproses.");
     }
 

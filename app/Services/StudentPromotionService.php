@@ -74,7 +74,7 @@ class StudentPromotionService
 
         $paginated = (clone $query)
             ->orderBy('fullname')
-            ->paginate(10)
+            ->paginate(5)
             ->withQueryString()
             ->through(function (Student $student) use ($classrooms, $isSeniorHigh, $maxLevel) {
                 $currentClassroom = $student->classroom ? clone $student->classroom : null;
@@ -256,7 +256,7 @@ class StudentPromotionService
                 }
             }
         });
-        
+
         $this->recordActivityLogs($promotedRecords);
         return $updatedCount;
     }
@@ -333,5 +333,14 @@ class StudentPromotionService
                 'can_promote' => $targetClassroom !== null || $isGraduating,
             ];
         });
+    }
+
+    public function getEligibleStudentIds(?string $search = null, $majorId = null, $level = null): array
+    {
+        return $this->buildPromotionRows($search, $majorId, $level)
+            ->filter(fn($row) => ! empty($row->can_promote))
+            ->map(fn($row) => (int) $row->student->id)
+            ->values()
+            ->all();
     }
 }

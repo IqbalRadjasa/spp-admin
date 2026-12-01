@@ -65,71 +65,182 @@
                     </div>
                 </form>
 
-                <form method="POST" action="{{ route('student-promotion.promote') }}">
-                    @csrf
+                <div x-data="promotionSelection({
+                    filterKey: @js(
+    md5(
+        json_encode([
+            'search' => request('search'),
+            'major' => request('major'),
+            'level' => request('level'),
+        ]),
+    ),
+),
+                    pageIds: @js($promotions->getCollection()->filter(fn($p) => empty($p->missing_target_classroom))->map(fn($p) => (string) ($p->student->id ?? $p->id))->values()),
+                })">
+                    <form method="POST" action="{{ route('student-promotion.promote') }}">
+                        @csrf
 
-                    <div class="mb-4 flex items-center justify-between">
-                        <span class="text-sm text-stone-600">
-                            Pilih siswa yang akan dinaikkan kelas atau diluluskan.
-                        </span>
+                        <input type="hidden" name="search" value="{{ request('search') }}">
+                        <input type="hidden" name="major" value="{{ request('major') }}">
+                        <input type="hidden" name="level" value="{{ request('level') }}">
+                        <input type="hidden" name="select_all_filtered" :value="selectAllFiltered ? '1' : '0'">
 
-                        <x-button.primary-button>
-                            Proses Kenaikan / Kelulusan
-                        </x-button.primary-butto>
-                    </div>
+                        {{-- Include IDs selected on OTHER pages when not using selectAllFiltered --}}
+                        <template x-if="!selectAllFiltered">
+                            <div>
+                                <template x-for="id in selectedIds.filter((id) => !pageIds.includes(id))"
+                                    :key="id">
+                                    <input type="hidden" name="student_ids[]" :value="id">
+                                </template>
+                            </div>
+                        </template>
 
-                    <x-table :headers="['Pilih', 'Nama', 'NIS', 'Kelas Saat Ini', 'Kelas Selanjutnya']" :empty="$promotions->isEmpty()">
-                        @foreach ($promotions as $promotion)
-                            @php
-                                $student = $promotion->student ?? $promotion;
-                                $currentClassName = data_get($promotion, 'classroom.display_name') ?? '-';
-                                $nextClassName = data_get($promotion, 'next_classroom.display_name') ?? 'N/A';
-                                $isDisabled = !empty($promotion->missing_target_classroom);
-                            @endphp
+                        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-4 text-sm text-stone-600">
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" x-model="selectAllFiltered"
+                                        class="rounded border-stone-300 text-stone-800 focus:ring-stone-500" />
+                                    <span>
+                                        Pilih semua hasil filter
+                                        ({{ $summary['to_promote'] + $summary['to_graduate'] }} siswa siap diproses)
+                                    </span>
+                                </label>
 
-                            <x-table.tr>
-                                <x-table.td>
-                                    <input type="checkbox" name="student_ids[]" value="{{ $student->id }}"
-                                        @disabled($isDisabled)
-                                        class="w-4 h-4 rounded border-gray-300 text-[#597928] shadow-sm focus:ring-[#597928] transition duration-150 disabled:opacity-40" />
-                                </x-table.td>
+                                <span x-show="!selectAllFiltered" class="text-xs text-stone-500">
+                                    (<span x-text="selectedIds.length"></span> siswa dipilih)
+                                </span>
 
-                                <x-table.td>
-                                    {{ $student->fullname }}
-                                </x-table.td>
+                                <button type="button" x-show="selectedIds.length > 0 || selectAllFiltered"
+                                    @click="clearSelection()"
+                                    class="text-xs underline text-stone-500 hover:text-stone-800">
+                                    Reset pilihan
+                                </button>
+                            </div>
 
-                                <x-table.td>
-                                    {{ $promotion->nis ?? $student->nis }}
-                                </x-table.td>
+                            <button type="submit" :disabled="!selectAllFiltered && selectedIds.length === 0"
+                                class="px-4 py-2 rounded-md bg-stone-800 text-white text-sm font-medium hover:bg-stone-700 disabled:opacity-40">
+                                Proses Kenaikan / Kelulusan
+                            </button>
+                        </div>
 
-                                <x-table.td>
-                                    <x-table.code-pill>{{ $currentClassName }}</x-table.code-pill>
-                                </x-table.td>
+                        <x-table :headers="['Pilih', 'Nama', 'NIS', 'Kelas Saat Ini', 'Kelas Selanjutnya']" :empty="$promotions->isEmpty()">
+                            <x-slot:head>
+                                <th class="px-4 py-3 text-left">
+                                    <input type="checkbox" :disabled="selectAllFiltered"
+                                        @change="togglePageAll($event.target.checked)" :checked="isPageAllSelected()"
+                                        class="rounded border-stone-300 text-stone-800 focus:ring-stone-500 disabled:opacity-40" />
+                                </th>
+                                <th class="px-4 py-3 text-left">Nama</th>
+                                <th class="px-4 py-3 text-left">NIS</th>
+                                <th class="px-4 py-3 text-left">Kelas Saat Ini</th>
+                                <th class="px-4 py-3 text-left">Kelas Selanjutnya</th>
+                            </x-slot:head>
 
-                                <x-table.td>
-                                    @if (!empty($promotion->is_graduating))
-                                        <x-table.badge variant="cream">
-                                            Lulus
-                                        </x-table.badge>
-                                    @elseif (!empty($promotion->missing_target_classroom))
-                                        <x-table.badge variant="cream">
-                                            Kelas Tujuan Belum Ada
-                                        </x-table.badge>
-                                    @else
-                                        <x-table.badge variant="olive">
-                                            {{ $nextClassName }}
-                                        </x-table.badge>
-                                    @endif
-                                </x-table.td>
-                            </x-table.tr>
-                        @endforeach
-                    </x-table>
-                </form>
+                            @foreach ($promotions as $promotion)
+                                @php
+                                    $student = $promotion->student ?? $promotion;
+                                    $currentClassName = data_get($promotion, 'classroom.display_name') ?? '-';
+                                    $nextClassName = data_get($promotion, 'next_classroom.display_name') ?? 'N/A';
+                                    $isDisabled = !empty($promotion->missing_target_classroom);
+                                @endphp
 
-                {{ $promotions->links() }}
+                                <x-table.tr>
+                                    <x-table.td>
+                                        <input type="checkbox" name="student_ids[]" value="{{ $student->id }}"
+                                            x-model="selectedIds" @disabled($isDisabled)
+                                            :disabled="selectAllFiltered || {{ $isDisabled ? 'true' : 'false' }}"
+                                            class="rounded border-stone-300 text-stone-800 focus:ring-stone-500 disabled:opacity-40" />
+                                    </x-table.td>
 
-                {{ $promotions->links() }}
+                                    <x-table.td>{{ $student->fullname }}</x-table.td>
+                                    <x-table.td>{{ $promotion->nis ?? $student->nis }}</x-table.td>
+                                    <x-table.td>
+                                        <x-table.code-pill>{{ $currentClassName }}</x-table.code-pill>
+                                    </x-table.td>
+                                    <x-table.td>
+                                        @if (!empty($promotion->is_graduating))
+                                            <x-table.badge variant="cream">Lulus</x-table.badge>
+                                        @elseif (!empty($promotion->missing_target_classroom))
+                                            <x-table.badge variant="cream">Kelas Tujuan Belum Ada</x-table.badge>
+                                        @else
+                                            <x-table.badge variant="olive">{{ $nextClassName }}</x-table.badge>
+                                        @endif
+                                    </x-table.td>
+                                </x-table.tr>
+                            @endforeach
+                        </x-table>
+                    </form>
+                </div>
+
+                {{ $promotions->links('vendor.pagination.default') }}
             </div>
         </div>
     </div>
+
+    <script>
+        function promotionSelection({
+            pageIds
+        }) {
+            const storageKey = 'student_promotion_selection';
+
+            const loadState = () => {
+                try {
+                    const raw = sessionStorage.getItem(storageKey);
+                    if (!raw) return {
+                        selectedIds: [],
+                        selectAllFiltered: false
+                    };
+                    const parsed = JSON.parse(raw);
+                    return {
+                        selectedIds: Array.isArray(parsed.selectedIds) ? parsed.selectedIds.map(String) : [],
+                        selectAllFiltered: Boolean(parsed.selectAllFiltered),
+                    };
+                } catch (e) {
+                    return {
+                        selectedIds: [],
+                        selectAllFiltered: false
+                    };
+                }
+            };
+
+            const initial = loadState();
+
+            return {
+                selectedIds: initial.selectedIds,
+                selectAllFiltered: initial.selectAllFiltered,
+                pageIds: pageIds.map(String),
+
+                init() {
+                    this.$watch('selectedIds', () => this.saveState());
+                    this.$watch('selectAllFiltered', () => this.saveState());
+                },
+
+                saveState() {
+                    sessionStorage.setItem(storageKey, JSON.stringify({
+                        selectedIds: this.selectedIds,
+                        selectAllFiltered: this.selectAllFiltered,
+                    }));
+                },
+
+                clearSelection() {
+                    this.selectedIds = [];
+                    this.selectAllFiltered = false;
+                    sessionStorage.removeItem(storageKey);
+                },
+
+                togglePageAll(checked) {
+                    if (checked) {
+                        const merged = new Set([...this.selectedIds, ...this.pageIds]);
+                        this.selectedIds = Array.from(merged);
+                    } else {
+                        this.selectedIds = this.selectedIds.filter((id) => !this.pageIds.includes(id));
+                    }
+                },
+
+                isPageAllSelected() {
+                    return this.pageIds.length > 0 && this.pageIds.every((id) => this.selectedIds.includes(id));
+                },
+            };
+        }
+    </script>
 </x-app-layout>

@@ -1,44 +1,42 @@
 <x-guest-layout>
     <div class="mb-6">
-        <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#FCECD8] text-[#6E3511]">
+        <span
+            class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#FCECD8] text-[#6E3511]">
             Pengaturan Awal
         </span>
         <h2 class="mt-2 text-xl font-bold text-gray-900">
             Lengkapi Profil Sekolah
         </h2>
         <p class="mt-1 text-xs text-gray-500 leading-relaxed">
-            Isi identitas sekolah terlebih dahulu sebelum masuk ke dashboard. Jenjang pendidikan yang dipilih akan dikunci permanen setelah disimpan.
+            Isi identitas sekolah terlebih dahulu sebelum masuk ke dashboard. Jenjang pendidikan yang dipilih akan
+            dikunci permanen setelah disimpan.
         </p>
     </div>
 
-    <form id="schoolProfileSetupForm"
-          action="{{ route('onboarding.school.store') }}"
-          method="POST"
-          enctype="multipart/form-data"
-          x-data="{
-              schoolName: @js(old('school_name', '')),
-              educationLevel: @js(old('education_level', '')),
-              phone: @js(old('phone', '')),
-              email: @js(old('email', '')),
-              address: @js(old('address', '')),
-              logoPreview: '',
-              fileChosen(event) {
-                  const file = event.target.files[0];
-                  if (!file) {
-                      this.logoPreview = '';
-                      return;
-                  }
-                  const reader = new FileReader();
-                  reader.onload = e => this.logoPreview = e.target.result;
-                  reader.readAsDataURL(file);
-              }
-          }"
-          class="space-y-4">
+    <form id="schoolProfileSetupForm" action="{{ route('onboarding.school.store') }}" method="POST"
+        enctype="multipart/form-data" x-data="{
+            schoolName: @js(old('school_name', $setting?->school_name ?? '')),
+            educationLevel: @js(old('education_level', $setting?->education_level ?? '')),
+            phone: @js(old('phone', $setting?->phone ?? '')),
+            email: @js(old('email', $setting?->email ?? '')),
+            address: @js(old('address', $setting?->address ?? '')),
+            logoPreview: @js($setting?->logo ? asset('storage/' . ltrim($setting->logo, '/')) : ''),
+            fileChosen(event) {
+                const file = event.target.files[0];
+                if (!file) {
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = e => this.logoPreview = e.target.result;
+                reader.readAsDataURL(file);
+            }
+        }" class="space-y-4">
         @csrf
 
         {{-- Logo Upload + Preview --}}
         <div class="flex items-center gap-4 p-3 rounded-xl bg-stone-50 border border-stone-200/70">
-            <div class="w-16 h-16 rounded-xl bg-white border border-dashed border-stone-300 flex items-center justify-center overflow-hidden shrink-0">
+            <div
+                class="w-16 h-16 rounded-xl bg-white border border-dashed border-stone-300 flex items-center justify-center overflow-hidden shrink-0">
                 <template x-if="logoPreview">
                     <img :src="logoPreview" alt="Preview Logo" class="w-full h-full object-cover">
                 </template>
@@ -48,7 +46,8 @@
             </div>
             <div class="flex-1 min-w-0">
                 <x-form.input-label for="logo" :value="__('Logo Sekolah')" />
-                <x-form.file-input id="logo" class="mt-1 text-xs w-full" type="file" name="logo" accept="image/png,image/jpeg" @change="fileChosen" />
+                <x-form.file-input id="logo" class="mt-1 text-xs w-full" type="file" name="logo"
+                    accept="image/png,image/jpeg" @change="fileChosen" />
                 <p class="text-[11px] text-stone-400 mt-1">PNG, JPG, JPEG (Maks. 2MB)</p>
                 <x-form.input-error :messages="$errors->get('logo')" class="mt-1" />
             </div>
@@ -65,14 +64,20 @@
         {{-- Jenjang Pendidikan --}}
         <div class="input-group">
             <x-form.input-label for="education_level" :value="__('Jenjang Pendidikan')" />
+
+            @if ($setting && filled($setting->education_level))
+                <input type="hidden" name="education_level" value="{{ $setting->education_level }}">
+            @endif
+
             <x-form.select-input id="education_level" name="education_level" x-model="educationLevel"
-                class="mt-1 w-full text-sm" required>
+                class="mt-1 w-full text-sm" :disabled="$setting && filled($setting->education_level)" required>
                 <option value="" disabled>Pilih Jenjang Pendidikan</option>
                 <option value="SD">SD (Sekolah Dasar)</option>
                 <option value="SMP">SMP (Sekolah Menengah Pertama)</option>
                 <option value="SMA">SMA (Sekolah Menengah Atas)</option>
                 <option value="SMK">SMK (Sekolah Menengah Kejuruan)</option>
             </x-form.select-input>
+
             <p class="mt-1 text-[11px] text-amber-700">
                 <i class="ri-lock-line"></i> Tidak dapat diubah setelah profil sekolah disimpan.
             </p>

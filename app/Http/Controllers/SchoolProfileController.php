@@ -28,7 +28,7 @@ class SchoolProfileController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return view('onboarding-school');
+        return view('onboarding-school', compact('setting'));
     }
 
     /**

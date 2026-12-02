@@ -67,17 +67,26 @@
 
                 <div x-data="promotionSelection({
                     filterKey: @js(
-    md5(
-        json_encode([
-            'search' => request('search'),
-            'major' => request('major'),
-            'level' => request('level'),
-        ]),
-    ),
-),
+                        md5(
+                            json_encode([
+                                'search' => request('search'),
+                                'major' => request('major'),
+                                'level' => request('level'),
+                            ]),
+                        ),
+                    ),
                     pageIds: @js($promotions->getCollection()->filter(fn($p) => empty($p->missing_target_classroom))->map(fn($p) => (string) ($p->student->id ?? $p->id))->values()),
-                })">
-                    <form method="POST" action="{{ route('student-promotion.promote') }}">
+                    })">
+                    <form id="promoteStudentProcess" method="POST" action="{{ route('student-promotion.promote') }}"
+                        x-data="{
+                            submitForm() {
+                                confirmAndSubmit('promoteStudentProcess', {
+                                    title: 'Lanjutkan Proses Kenaikan / Kelulusan?',
+                                    text: 'Proses mungkin akan sedikit lambat jika data siswa banyak.',
+                                    confirmButtonText: 'Ya!'
+                                });
+                            }
+                        }" @submit.prevent="submitForm">
                         @csrf
 
                         <input type="hidden" name="search" value="{{ request('search') }}">
@@ -118,7 +127,7 @@
                             </div>
 
                             <button type="submit" :disabled="!selectAllFiltered && selectedIds.length === 0"
-                                class="px-4 py-2 rounded-md bg-stone-800 text-white text-sm font-medium hover:bg-stone-700 disabled:opacity-40">
+                                class="px-4 py-2 bg-[#91AC67] border border-transparent rounded-md font-semibold text-xs text-white capitalize tracking-widest hover:bg-[#91AC67]/80 focus:bg-[#91AC67]/80 active:bg-[#91AC67]/90 focus:outline-none focus:ring-2 focus:ring-[#91AC67]/60 focus:ring-offset-2 transition ease-in-out duration-150 disabled:opacity-40">
                                 Proses Kenaikan / Kelulusan
                             </button>
                         </div>

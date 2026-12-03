@@ -19,6 +19,8 @@ use Illuminate\Validation\Rules\Enum;
 use Illuminate\Http\RedirectResponse;
 use App\Notifications\WelcomeUserNotification;
 
+use function Laravel\Prompts\alert;
+
 class UserController extends Controller
 {
     /**
@@ -72,7 +74,13 @@ class UserController extends Controller
             'role'       => ['required', new Enum(UserRole::class)],
             'fullname'   => ['required', 'string', 'max:255'],
             'nickname'   => ['nullable', 'string', 'max:100'],
-            'phone'      => ['required', 'string', 'max:20', Rule::unique('student_parents', 'phone')->whereNull('deleted_at')],
+            'phone'      => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('users', 'phone')->whereNull('deleted_at'),
+                Rule::unique('student_parents', 'phone')->whereNull('deleted_at'),
+            ],
             'email'      => ['required', 'string', 'email', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'address'    => ['required', 'nullable', 'string'],
             // Conditional validations for Parent role
@@ -122,10 +130,11 @@ class UserController extends Controller
                 ->route('users.index')
                 ->with('success', "Pengguna berhasil dibuat. Kredensial login telah dikirim ke {$user->email}.");
         } catch (\Exception $e) {
+            // dd($e->getMessage());
             return redirect()
                 ->back()
                 ->withInput()
-                ->with('error', 'Failed to create data!');
+                ->with('error', 'Gagal menambahkan pengguna.');
         }
     }
 
@@ -181,6 +190,12 @@ class UserController extends Controller
                 ]);
 
                 $user->studentParent->delete();
+            } else {
+                $user->update([
+                    'phone' => $user->studentParent->phone . '_deleted_' . $timestamp,
+                ]);
+
+                $user->delete();
             }
 
             $user->delete();

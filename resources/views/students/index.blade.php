@@ -189,7 +189,7 @@
                                                 });">
                                             @csrf
                                             @method('DELETE')
-                                            <x-dropdown.dropdown-button type="submit">
+                                            <x-dropdown.dropdown-button type="submit" class="text-rose-700">
                                                 Delete
                                             </x-dropdown.dropdown-button>
                                         </form>

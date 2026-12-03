@@ -1,8 +1,13 @@
-<form action="{{ route('users.store') }}" method="POST" {{-- <form action="{{ $mode === 'create' ? route('students.store') : route('students.update', $user->id) }}" method="POST" --}} class="space-y-6">
+<form id="userForm" action="{{ route('users.store') }}" method="POST" class="space-y-6" x-data="{
+        submitForm() {
+            confirmAndSubmit('userForm', {
+                title: 'Buat Akun?',
+                text: 'Pastikan informasi akun sudah benar.',
+    
+            });
+        }
+    }" @submit.prevent="submitForm">
     @csrf
-    @if ($mode == 'edit')
-        @method('PUT')
-    @endif
 
     <div class="bg-white rounded-xl border border-stone-200/80 shadow-xs overflow-hidden" x-data="{
         role: '{{ old('role', $mode === 'edit' ? $user->role?->value : 'parent') }}',

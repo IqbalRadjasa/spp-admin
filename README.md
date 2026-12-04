@@ -48,6 +48,21 @@ Web-based school tuition (SPP), billing, student promotion, user management, and
    DB_PASSWORD=
 
    QUEUE_CONNECTION=database
+
+   MAIL_MAILER=smtp
+   MAIL_HOST=smtp.gmail.com
+   MAIL_PORT=587
+   MAIL_USERNAME=your_email@gmail.com
+   MAIL_PASSWORD=your_app_password
+   MAIL_ENCRYPTION=tls
+   MAIL_FROM_ADDRESS=your_email@gmail.com
+   MAIL_FROM_NAME="${APP_NAME}"
+
+   FONNTE_TOKEN=your_fonnte_api_token
+
+   MIDTRANS_SERVER_KEY=your_midtrans_sandbox_server_key
+   MIDTRANS_CLIENT_KEY=your_midtrans_sandbox_client_key
+   MIDTRANS_IS_PRODUCTION=false
    ```
 
 5. **Build frontend assets and link storage**
@@ -87,7 +102,7 @@ php artisan migrate --seed
    ```env
    APP_URL=https://your-generated-subdomain.trycloudflare.com
    ```
-   Also set `https://your-generated-subdomain.trycloudflare.com/<your-webhook-route>` as the notification/webhook URL in your payment gateway dashboard (e.g., Midtrans), then clear cached config:
+   Also set `https://your-generated-subdomain.trycloudflare.com/api/payment/notification` as the notification/webhook URL in your payment gateway dashboard (e.g., Midtrans), then clear cached config:
    ```bash
    php artisan config:clear
    ```

@@ -7,6 +7,7 @@ use App\Models\Major;
 use App\Models\Student;
 use App\Models\Classroom;
 use App\Models\Occupation;
+use App\Models\Payment;
 use App\Models\SchoolProfile;
 use App\Models\StudentParent;
 use App\Services\ActivityLogService;
@@ -237,8 +238,26 @@ class StudentController extends Controller
             'parents' => function ($query) {
                 $query->withPivot('relationship');
             },
-            'parents.studentParent.occupation',
+            'parents.studentParent.occupation'
         ]);
+
+        $payments = Payment::with([
+            'bill' => function ($q) {
+                $q->select(['id', 'billing_period', 'status', 'student_id']);
+            },
+            'bill.student' => function ($q) {
+                $q->select(['id', 'fullname', 'nis', 'avatar']);
+            },
+            'paymentMethod',
+        ])
+            ->whereHas('bill', function ($q) use ($student) {
+                $q->where('student_id', $student->id);
+            })
+            ->where('status', 'paid')
+            ->latest('paid_at')
+            ->take(5)
+            ->get();
+        // dd($payments);
 
         $parent = $student->parents->first();
 
@@ -251,7 +270,8 @@ class StudentController extends Controller
             'parent',
             'classrooms',
             'schoolProfile',
-            'majors'
+            'majors',
+            'payments'
         ));
     }
     /**

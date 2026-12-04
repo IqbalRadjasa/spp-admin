@@ -121,7 +121,7 @@
                         :class="tab === 'payments' ? 'bg-white text-stone-900 shadow-2xs font-bold' :
                             'text-stone-600 hover:text-stone-900 font-medium'"
                         class="px-4 py-2 rounded-xl text-xs transition-all duration-150">
-                        SPP Payment History
+                        Histori Pembayaran SPP
                     </button>
                 </div>
 
@@ -219,30 +219,36 @@
 
                 {{-- TAB 2: SPP Payments List (Using Reusable Table) --}}
                 <div x-show="tab === 'payments'" class="space-y-4">
-                    <x-table :headers="['Invoice', 'Month/Year', 'Amount', 'Date Paid', 'Status']" :empty="false">
-                        <x-table.tr>
-                            <x-table.td>
-                                <x-table.code-pill>INV-2026-09</x-table.code-pill>
-                            </x-table.td>
-                            <x-table.td><span class="font-medium">September 2026</span></x-table.td>
-                            <x-table.td><span class="font-mono text-stone-800">Rp 350.000</span></x-table.td>
-                            <x-table.td><span class="text-stone-500">10 Sep 2026</span></x-table.td>
-                            <x-table.td>
-                                <x-table.badge variant="olive">Paid</x-table.badge>
-                            </x-table.td>
-                        </x-table.tr>
+                    <x-table :headers="['Kode Transaksi', 'Periode', 'Tanggal Bayar', 'Metode', 'Nominal', 'Status']" :empty="$payments->isEmpty()">
+                        @foreach ($payments as $payment)
+                            <x-table.tr>
+                                <x-table.td class="text-[#597928] font-bold">
+                                    {{ $payment->payment_code }}
+                                </x-table.td>
 
-                        <x-table.tr>
-                            <x-table.td>
-                                <x-table.code-pill>INV-2026-08</x-table.code-pill>
-                            </x-table.td>
-                            <x-table.td><span class="font-medium">August 2026</span></x-table.td>
-                            <x-table.td><span class="font-mono text-stone-800">Rp 350.000</span></x-table.td>
-                            <x-table.td><span class="text-stone-500">08 Aug 2026</span></x-table.td>
-                            <x-table.td>
-                                <x-table.badge variant="olive">Paid</x-table.badge>
-                            </x-table.td>
-                        </x-table.tr>
+                                <x-table.td>
+                                    <x-table.code-pill> {{ $payment->bill->billing_period }}</x-table.code-pill>
+                                </x-table.td>
+
+                                <x-table.td>
+                                    {{ $payment->paid_at }}
+                                </x-table.td>
+
+                                <x-table.td>
+                                    <x-table.code-pill>{{ $payment->paymentMethod->name }}</x-table.code-pill>
+                                </x-table.td>
+
+                                <x-table.td>
+                                    {{ rupiah($payment->amount_paid) }}
+                                </x-table.td>
+
+                                <x-table.td>
+                                    <x-table.badge variant="olive">
+                                        {{ $payment->bill->status_label }}
+                                    </x-table.badge>
+                                </x-table.td>
+                            </x-table.tr>
+                        @endforeach
                     </x-table>
                 </div>
             </div>

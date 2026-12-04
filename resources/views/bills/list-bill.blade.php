@@ -89,7 +89,7 @@
             </div>
         </div>
 
-        {{-- Classroom's Form Modal --}}
+        {{-- Edit Bill Form Modal --}}
         <x-modal name="bill-form-modal" maxWidth="md">
             <div x-data="{
                 form: {

@@ -10,7 +10,7 @@
                         <i class="ri-file-list-3-line"></i>
                     </div>
                     <div>
-                        <h1 class="text-2xl font-bold text-[#6E3511]">Daftar Tagihan</h1>
+                        <h1 class="text-2xl font-bold text-[#6E3511]">Tagihan Siswa</h1>
                     </div>
                 </div>
             </div>
